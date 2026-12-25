@@ -10,12 +10,12 @@
 
 window.CONFIG_PROYECTO = {
   firebase: {
-    apiKey:            'PEGA-AQUI-TU-API-KEY',
-    authDomain:        'PEGA-AQUI-TU-PROYECTO.firebaseapp.com',
-    projectId:         'PEGA-AQUI-TU-PROYECTO',
-    storageBucket:     'PEGA-AQUI-TU-PROYECTO.firebasestorage.app',
-    messagingSenderId: 'PEGA-AQUI-TU-SENDER-ID',
-    appId:             'PEGA-AQUI-TU-APP-ID'
+    apiKey:            'AIzaSyCcAVp_jo1_Kh6f26FToOQHl2rmPsuu92g',
+    authDomain:        'saiteck-food.firebaseapp.com',
+    projectId:         'saiteck-food',
+    storageBucket:     'saiteck-food.firebasestorage.app',
+    messagingSenderId: '789057254949',
+    appId:             '1:789057254949:web:6c7d2e369c0094b92531cc'
   },
   region: 'us-central1'      // región de las Cloud Functions (functions/index.js)
 };
