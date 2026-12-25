@@ -1,0 +1,22 @@
+{
+  "name": "saiteck-food",
+  "version": "1.0.0-a.1.0",
+  "private": true,
+  "description": "SaiTeck Food: pedidos, mesas, cocina, caja e inventario para negocios de comida",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "postinstall": "npm install --prefix functions --no-audit --no-fund",
+    "demo": "firebase emulators:exec --only auth,firestore --project demo-saiteck-food \"node herramientas/demo.mjs\"",
+    "test": "npm run test:funciones && npm run test:app",
+    "test:funciones": "npm test --prefix functions",
+    "test:app": "npm install --prefix pruebas --no-audit --no-fund && npm test --prefix pruebas",
+    "test:navegador": "node pruebas/navegador/restaurante.cjs && node pruebas/navegador/administracion.cjs",
+    "configurar": "node herramientas/configurar-firebase.mjs",
+    "publicar": "firebase deploy --only firestore,functions,hosting"
+  },
+  "devDependencies": {
+    "firebase-tools": "^13.35.0"
+  }
+}

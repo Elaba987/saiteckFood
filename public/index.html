@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="theme-color" content="#ea580c">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SaiTeck Food">
+    <title>SaiTeck Food</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="icon" type="image/png" href="img/logo_saiteck.png">
+    <link rel="apple-touch-icon" href="img/logo_saiteck.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/glass.css">
+</head>
+<body>
+
+    <!-- ═══════════════════════════════════════════════════════
+         PANTALLA DE AUTENTICACIÓN
+    ═══════════════════════════════════════════════════════ -->
+    <div id="authContainer" class="auth-container">
+        <div class="auth-card">
+            <img src="img/logo_saiteck.png" alt="SaiTeck Food" class="auth-logo">
+            <p class="subtitle">Sistema de Pedidos y Ventas para Negocios de Comida</p>
+
+            <form id="loginForm" class="auth-form">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="loginEmail" required placeholder="correo@ejemplo.com">
+                </div>
+                <div class="form-group">
+                    <label>Contraseña</label>
+                    <input type="password" id="loginPassword" required placeholder="••••••••">
+                </div>
+                <div id="loginError" class="auth-error"></div>
+                <button type="submit" class="btn btn-primary btn-block">Iniciar Sesión</button>
+            </form>
+
+            <div class="legal-links">
+                <a href="https://elaba987.github.io/pagina_inventario/" target="_blank">Contacto</a>
+                <span>•</span>
+                <a href="https://elaba987.github.io/pagina_inventario/" target="_blank">Términos y Condiciones</a>
+                <span>•</span>
+                <a href="https://elaba987.github.io/pagina_inventario/" target="_blank">Aviso Legal</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         PANTALLA DE SELECCIÓN DE PERFIL
+    ═══════════════════════════════════════════════════════ -->
+    <div id="profileContainer" class="profile-container hidden">
+        <div class="profile-selection-card">
+            <div class="profile-header">
+                <img src="img/logo_saiteck.png" alt="SaiTeck Food" class="profile-logo">
+                <h2>SaiTeck Food</h2>
+                <p class="subtitle">Selecciona tu perfil para continuar</p>
+            </div>
+
+            <div id="profilesList" class="profiles-grid"></div>
+
+            <div class="profile-footer">
+                <p class="profile-footer-text">
+                    <span id="profileUserEmail"></span>
+                </p>
+                <button id="btnLogoutFromProfiles" class="btn btn-secondary btn-block">
+                    🚪 Cerrar Sesión
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         APLICACIÓN PRINCIPAL
+    ═══════════════════════════════════════════════════════ -->
+    <div id="appContainer" class="container hidden">
+
+        <!-- Botón hamburguesa (móvil) -->
+        <button class="menu-toggle" id="menuToggle">☰</button>
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <img src="img/logo_saiteck.png" alt="SaiTeck Food" class="sidebar-logo">
+                <p class="subtitle-sidebar">Sistema de Pedidos y Ventas para Negocios de Comida</p>
+            </div>
+            <nav class="menu" id="mainMenu"></nav>
+
+            <div class="user-info-bottom">
+                <div class="user-email">
+                    <small id="userEmail"></small>
+                </div>
+                <div class="legal-links-sidebar">
+                    <a href="https://elaba987.github.io/pagina_inventario/" target="_blank">Contacto</a>
+                    <span>•</span>
+                    <a href="https://elaba987.github.io/pagina_inventario/" target="_blank">Términos</a>
+                    <span>•</span>
+                    <a href="https://elaba987.github.io/pagina_inventario/" target="_blank">Aviso Legal</a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="main-content">
+
+            <!-- ─── DASHBOARD ─── -->
+            <section id="dashboard" class="section">
+                <div class="card">
+                    <h3>📊 Panel de Control</h3>
+                    <div id="statsGrid" class="stats-grid"></div>
+
+                    <div id="dashboardCaja"></div>
+
+                    <div class="dashboard-meta">
+                        <h4 class="dashboard-meta-title">
+                            🎯 Progreso de Meta Diaria
+                        </h4>
+                        <div id="dashboardMetaVentas"></div>
+                    </div>
+                </div>
+
+                <div id="dashboardBotonInventario"></div>
+
+                <div class="card">
+                    <h3>🛒 Por pedir</h3>
+                    <div id="alertasStock"></div>
+                </div>
+
+                <div class="card">
+                    <h3>🚚 Próximas Visitas de Proveedores</h3>
+                    <div id="proximasVisitas"></div>
+                </div>
+            </section>
+
+            <!-- ─── MESAS Y PEDIDOS ─── -->
+            <section id="mesas" class="section hidden">
+                <div class="card">
+                    <div class="venta-encabezado">
+                        <h3>🍽️ Mesas</h3>
+                        <div class="btn-row">
+                            <button type="button" id="btnPedidoLlevar" class="btn btn-primary">🛍️ Para llevar</button>
+                            <button type="button" id="btnPedidoDomicilio" class="btn btn-primary">🛵 A domicilio</button>
+                            <button type="button" class="btn btn-secondary" data-accion="agotados">🚦 Agotados</button>
+                        </div>
+                    </div>
+                    <div id="avisoPedidos" aria-live="polite"></div>
+                    <div id="rejillaMesas" class="mesas-grid"></div>
+                </div>
+                <div class="card" id="tarjetaSinMesa">
+                    <h3>🛍️ Para llevar y a domicilio</h3>
+                    <div id="listaSinMesa"></div>
+                </div>
+            </section>
+
+            <!-- ─── COCINA ─── -->
+            <section id="cocina" class="section hidden">
+                <div class="card">
+                    <div class="venta-encabezado">
+                        <h3>👨‍🍳 Cocina</h3>
+                        <div class="btn-row">
+                            <button type="button" class="btn btn-secondary" data-accion="agotados">🚦 Agotados</button>
+                            <button type="button" id="btnCocinaSonido" class="btn btn-secondary" aria-pressed="true">🔔 Sonido</button>
+                            <button type="button" id="btnCocinaPantalla" class="btn btn-secondary">⛶ Pantalla completa</button>
+                        </div>
+                    </div>
+                    <div id="cocinaConexion" aria-live="polite"></div>
+                    <div id="tableroCocina" class="cocina-grid" aria-live="polite"></div>
+                </div>
+            </section>
+
+            <!-- ─── PRODUCTOS ─── -->
+            <section id="productos" class="section hidden">
+
+                <div class="collapsible-form-card">
+                    <div class="collapsible-form-header" id="headerRegistrarProducto">
+                        <h3>📦 Registrar Producto
+                            <span class="collapsible-hint">— toca para expandir</span>
+                        </h3>
+                        <span class="collapsible-toggle-icon">▼</span>
+                    </div>
+                    <div class="collapsible-form-body" id="bodyRegistrarProducto">
+                        <form id="formProducto">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="clave">Código (opcional)</label>
+                                    <div class="input-scan-group">
+                                        <input type="number" id="clave" placeholder="Vacío = código interno automático">
+                                        <button type="button" class="btn-scan btn-scan-primary"
+                                                id="btnEscanerProducto" title="Escanear código de barras">📷</button>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="nombre">Nombre *</label>
+                                    <input type="text" id="nombre" required placeholder="Nombre del producto">
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="check-label check-granel" for="esGranel">
+                                    <input type="checkbox" id="esGranel">
+                                    ⚖️ Producto a Granel (venta por peso/kg)
+                                </label>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="precioCompra">Costo (opcional)</label>
+                                    <input type="number" step="0.01" id="precioCompra" placeholder="Lo que te cuesta">
+                                    <small class="field-hint">
+                                        Sirve para calcular tu ganancia y lo usan el Catálogo de Proveedores y los Pedidos. Puedes dejarlo para después.
+                                    </small>
+                                </div>
+                                <div class="form-group" id="grupoPrecioVenta">
+                                    <label id="labelPrecioVenta" for="precioVenta">Precio de Venta *</label>
+                                    <input type="number" step="0.01" id="precioVenta" required>
+                                    <small id="grupoPrecioVentaKilo" class="field-hint is-accent hidden">
+                                        💡 Precio por kilogramo
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="campos-menu" id="camposMenuAlta"></div>
+                            <div class="form-group" id="grupoStock">
+                                <label id="labelStock" for="stock">Stock (opcional)</label>
+                                <input type="number" step="0.001" id="stock" placeholder="0">
+                                <small id="grupoKilos" class="field-hint is-accent hidden">
+                                    📦 Cantidad en kilogramos disponibles
+                                </small>
+                            </div>
+                            <div class="form-group" id="grupoStockMinimo">
+                                <label id="labelStockMinimo" for="stockMinimo">Mínimo (opcional)</label>
+                                <input type="number" step="0.001" min="0" id="stockMinimo" placeholder="Vacío = se calcula solo">
+                                <small class="field-hint">Si lo dejas vacío, el sistema lo calcula con tus ventas recientes y la próxima visita del proveedor.</small>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Registrar Producto</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Lista de Productos</h3>
+                    <div class="btn-row mb-md">
+                        <button id="btnLlegoMercancia" class="btn btn-primary">
+                            📦 Llegó mercancía
+                        </button>
+                        <button id="btnCodigosEtiquetas" class="btn btn-secondary">
+                            🏷️ Códigos y etiquetas
+                        </button>
+                        <button id="btnCargarPaquete" class="btn btn-primary">
+                            🔑 Cargar paquete con clave
+                        </button>
+                        <button id="btnDescargarAlmacen" class="btn btn-success">
+                            📥 Descargar Inventario Completo
+                        </button>
+                        <button id="btnDescargarAlmacenCSV" class="btn btn-success">
+                            📊 Inventario en CSV / Excel
+                        </button>
+                    </div>
+                    <div class="search-bar">
+                        <input type="text" id="buscarProducto" placeholder="Buscar por nombre o clave...">
+                        <select id="ordenarStock">
+                            <option value="">Sin ordenar</option>
+                            <option value="mayor">Mayor stock</option>
+                            <option value="menor">Menor stock</option>
+                            <option value="az">Alfabético A-Z</option>
+                            <option value="za">Alfabético Z-A</option>
+                        </select>
+                    </div>
+                    <div id="mensajeProductos"></div>
+                    <div class="table-wrap">
+                        <table id="tablaProductos">
+                            <thead>
+                                <tr>
+                                    <th>Clave</th>
+                                    <th>Nombre</th>
+                                    <th>Precio Compra</th>
+                                    <th>Precio Venta</th>
+                                    <th>Stock</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ─── VENTAS ─── -->
+            <section id="ventas" class="section hidden">
+                <div class="card">
+                    <div class="venta-encabezado">
+                        <h3>Realizar Venta</h3>
+                        <div class="espera-barra">
+                            <div id="listaEspera" class="espera-lista"></div>
+                            <button type="button" id="btnPonerEnEspera" class="btn btn-secondary btn-sm"
+                                    title="Aparta esta venta para atender a otro cliente (hasta 3)">
+                                ⏸ Poner en espera
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="cuentaEnCobro"></div>
+
+                    <!-- Un solo cuadro: código (lector o teclado) o nombre -->
+                    <div class="form-group">
+                        <label for="buscarVenta">Código o nombre del producto</label>
+                        <div class="buscador-venta">
+                            <div class="input-scan-group">
+                                <input type="text" id="buscarVenta" autocomplete="off" autocapitalize="off"
+                                       spellcheck="false" role="combobox" aria-expanded="false"
+                                       aria-controls="sugerenciasVenta" aria-autocomplete="list"
+                                       placeholder="Escanea o escribe · 3*código para varias piezas">
+                                <input type="number" id="cantidadVenta" class="input-cantidad" min="1" step="1"
+                                       value="1" aria-label="Cantidad" title="Cantidad">
+                                <button type="button" class="btn btn-secondary" id="btnMultiplicarVenta"
+                                        title="Cambiar la cantidad (×N)">×N</button>
+                                <button type="button" class="btn-scan btn-scan-primary"
+                                        id="btnEscanerVenta" title="Escanear con la cámara">📷</button>
+                            </div>
+                            <ul id="sugerenciasVenta" class="sugerencias hidden" role="listbox"></ul>
+                        </div>
+                    </div>
+
+                    <!-- «No registrado», avisos del producto -->
+                    <div id="infoProductoVenta" aria-live="polite"></div>
+
+                    <!-- Menú con fotografías -->
+                    <div id="catalogoVenta"></div>
+
+                    <!-- Producto a granel: gramos o precio -->
+                    <div id="granelVentaGroup" style="display:none;">
+                        <p class="granel-titulo" id="granelVentaTitulo"></p>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="granelPrecio">💰 Precio a cobrar ($)</label>
+                                <input type="number" step="0.01" id="granelPrecio" placeholder="Ingresa el precio">
+                            </div>
+                            <div class="form-group">
+                                <label for="granelGramos">⚖️ Gramaje (gramos)</label>
+                                <input type="number" step="1" id="granelGramos" placeholder="O ingresa los gramos">
+                            </div>
+                        </div>
+                        <div class="btn-row">
+                            <button type="button" id="btnAgregarGranel" class="btn btn-success">Agregar (Enter)</button>
+                            <button type="button" id="btnCancelarGranel" class="btn btn-secondary">Cancelar</button>
+                        </div>
+                    </div>
+
+                    <div id="listaVenta" class="mt-lg"></div>
+
+                    <!-- ── Cobro ── -->
+                    <div class="cobro-panel">
+                        <h3>Total: $<span id="totalVenta">0.00</span></h3>
+
+                        <div class="billetes-row" id="billetesVenta" role="group" aria-label="Pago con billete">
+                            <button type="button" class="btn btn-secondary btn-billete" data-billete="50">$50</button>
+                            <button type="button" class="btn btn-secondary btn-billete" data-billete="100">$100</button>
+                            <button type="button" class="btn btn-secondary btn-billete" data-billete="200">$200</button>
+                            <button type="button" class="btn btn-secondary btn-billete" data-billete="500">$500</button>
+                            <button type="button" id="btnPagoExacto" class="btn btn-secondary btn-billete">Exacto</button>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="pagoCliente">Pago del cliente (efectivo)</label>
+                                <input type="number" step="0.01" id="pagoCliente" placeholder="0.00">
+                            </div>
+                            <div class="form-group">
+                                <label for="cambioVenta">Cambio</label>
+                                <input type="text" id="cambioVenta" class="cambio-grande" readonly>
+                            </div>
+                        </div>
+
+                        <div class="pago-btns-row">
+                            <button id="btnFinalizarVenta" class="btn btn-primary">✅ Cobrar efectivo (Enter)</button>
+                            <button id="btnCobrarTarjeta" type="button" class="btn btn-secondary" title="Registra el pago que ya cobraste en tu terminal">💳 Tarjeta</button>
+                            <button id="btnCobrarTransferencia" type="button" class="btn btn-secondary" title="Registra una transferencia que ya recibiste">📲 Transferencia</button>
+                            <button id="btnCobrarFiado" type="button" class="btn btn-secondary hidden" title="Anotar la venta a un cliente">📒 Fiado</button>
+                        </div>
+
+                        <!-- Resultado del último cobro: el cambio queda a la vista y la siguiente venta ya está lista -->
+                        <div id="resultadoCobro" class="resultado-cobro hidden" role="status" aria-live="polite">
+                            <div class="resultado-cobro-etiqueta" id="resultadoCobroTicket"></div>
+                            <div class="resultado-cobro-cambio" id="resultadoCobroCambio"></div>
+                            <div class="resultado-cobro-nota" id="resultadoCobroNota"></div>
+                            <button type="button" id="btnTicketUltimaVenta" class="btn btn-secondary btn-sm">📥 Descargar ticket</button>
+                            <button type="button" id="btnVolverMesas" class="btn btn-secondary btn-sm">🍽️ Volver a Mesas</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ─── PROVEEDORES (incluye Pedidos embebido, sin sección propia en el sidebar) ─── -->
+            <section id="proveedores" class="section hidden">
+
+                <div class="collapsible-form-card">
+                    <div class="collapsible-form-header" id="headerRegistrarProveedor">
+                        <h3>🚚 Registrar Proveedor
+                            <span class="collapsible-hint">— toca para expandir</span>
+                        </h3>
+                        <span class="collapsible-toggle-icon">▼</span>
+                    </div>
+                    <div class="collapsible-form-body" id="bodyRegistrarProveedor">
+                        <form id="formProveedor">
+                            <div class="form-group">
+                                <label>Nombre del Proveedor *</label>
+                                <input type="text" id="nombreProveedor" required>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Teléfono (opcional)</label>
+                                    <input type="tel" id="telefonoProveedor">
+                                </div>
+                                <div class="form-group">
+                                    <label>Email (opcional)</label>
+                                    <input type="email" id="emailProveedor">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Tipo de Reparto</label>
+                                <select id="tipoReparto">
+                                    <option value="manual">Manual (Fecha específica)</option>
+                                    <option value="constante">Constante (Días programados)</option>
+                                </select>
+                            </div>
+                            <div class="form-group" id="grupoFechaManual">
+                                <label>Próxima Visita</label>
+                                <input type="date" id="fechaVisita">
+                            </div>
+                            <div id="grupoDiasConstantes" class="hidden">
+                                <label>Días de Reparto</label>
+                                <div class="checkbox-grid">
+                                    <label><input type="checkbox" name="diasReparto" value="0"> Domingo</label>
+                                    <label><input type="checkbox" name="diasReparto" value="1"> Lunes</label>
+                                    <label><input type="checkbox" name="diasReparto" value="2"> Martes</label>
+                                    <label><input type="checkbox" name="diasReparto" value="3"> Miércoles</label>
+                                    <label><input type="checkbox" name="diasReparto" value="4"> Jueves</label>
+                                    <label><input type="checkbox" name="diasReparto" value="5"> Viernes</label>
+                                    <label><input type="checkbox" name="diasReparto" value="6"> Sábado</label>
+                                </div>
+                                <div class="form-group">
+                                    <label>Frecuencia de Reparto</label>
+                                    <select id="frecuenciaReparto">
+                                        <option value="1">Cada semana</option>
+                                        <option value="2">Cada 2 semanas (quincenal)</option>
+                                        <option value="3">Cada 3 semanas</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="mensajeProveedor"></div>
+                            <button type="submit" class="btn btn-primary">
+                                Registrar Proveedor
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Lista de Proveedores</h3>
+                    <p class="section-desc">
+                        💡 Usa <strong>"Ver Detalle"</strong> en cada proveedor para gestionar su catálogo de productos,
+                        sus Listas Frecuentes, su historial de visitas y su historial de compras.
+                    </p>
+                    <div class="search-bar">
+                        <input type="text" id="buscarProveedor" placeholder="Buscar proveedor...">
+                    </div>
+                    <div class="table-wrap">
+                        <table id="tablaProveedores">
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Teléfono</th>
+                                    <th>Email</th>
+                                    <th>Próxima Visita</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+
+                    <!-- ── PEDIDOS embebido (no es sección propia del sidebar) ── -->
+                    <div class="pedidos-embebida" id="seccionPedidosEmbebida">
+                        <div class="block-header">
+                            <h3>🛒 Pedidos a Proveedores</h3>
+                            <button id="btnNuevoPedidoCatalogo" class="btn btn-primary">
+                                🔗 Nuevo Pedido desde Catálogo
+                            </button>
+                        </div>
+                        <p class="section-desc">
+                            Arma pedidos usando el catálogo de productos de cada proveedor. Al recibir un pedido,
+                            revisas un checklist producto por producto: el stock de cada uno marcado como recibido
+                            se actualiza automáticamente, y todo queda en el historial de compras y en Reportes.
+                        </p>
+                        <div id="listaPedidosPendientes"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ─── REPORTES ─── -->
+            <section id="reportes" class="section hidden">
+                <div class="card">
+                    <h3>Reportes y Analíticas</h3>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Tipo de Datos</label>
+                            <select id="tipoDatoReporte">
+                                <option value="ventas">💰 Ventas</option>
+                                <option value="compras">🛒 Compras a Proveedores</option>
+                                <option value="flujo">🔄 Entradas y Salidas</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tipo de Reporte</label>
+                            <select id="tipoReporte">
+                                <option value="diario">Del Día</option>
+                                <option value="semanal">De la Semana</option>
+                                <option value="mensual">Del Mes</option>
+                                <option value="anual">Del Año</option>
+                                <option value="fecha">Día Específico</option>
+                                <option value="rango">Rango de Fechas</option>
+                                <option value="mes-especifico">Mes Específico</option>
+                                <option value="año-especifico">Año Específico</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="opcionProveedorReporte" class="form-group field-narrow hidden">
+                        <label>Proveedor</label>
+                        <select id="proveedorReporteSelect">
+                            <option value="">Todos los proveedores</option>
+                        </select>
+                    </div>
+
+                    <div id="opcionesFecha" class="hidden">
+                        <div id="opcionFechaEspecifica" class="hidden">
+                            <div class="form-group">
+                                <label>Seleccionar Fecha</label>
+                                <input type="date" id="fechaEspecifica">
+                            </div>
+                        </div>
+                        <div id="opcionRangoFechas" class="hidden">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Fecha Inicio</label>
+                                    <input type="date" id="fechaInicio">
+                                </div>
+                                <div class="form-group">
+                                    <label>Fecha Fin</label>
+                                    <input type="date" id="fechaFin">
+                                </div>
+                            </div>
+                        </div>
+                        <div id="opcionMesEspecifico" class="hidden">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Mes</label>
+                                    <select id="mesEspecifico">
+                                        <option value="0">Enero</option>
+                                        <option value="1">Febrero</option>
+                                        <option value="2">Marzo</option>
+                                        <option value="3">Abril</option>
+                                        <option value="4">Mayo</option>
+                                        <option value="5">Junio</option>
+                                        <option value="6">Julio</option>
+                                        <option value="7">Agosto</option>
+                                        <option value="8">Septiembre</option>
+                                        <option value="9">Octubre</option>
+                                        <option value="10">Noviembre</option>
+                                        <option value="11">Diciembre</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Año</label>
+                                    <input type="number" id="añoMesEspecifico" min="2020" max="2100">
+                                </div>
+                            </div>
+                        </div>
+                        <div id="opcionAñoEspecifico" class="hidden">
+                            <div class="form-group">
+                                <label>Año</label>
+                                <input type="number" id="añoEspecifico" min="2020" max="2100">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="btnGenerarReporte" class="btn btn-primary">Generar Reporte</button>
+                    <div id="contenidoReporte"></div>
+                </div>
+            </section>
+
+            <!-- ─── ADMINISTRACIÓN / AUDITORÍA ─── -->
+            <section id="administracion" class="section hidden">
+                <div class="card">
+                    <div id="adminPanelContenido">
+                        <div class="empty-state">
+                            <span class="empty-state-icon">🛡️</span>
+                            <p>Cargando panel de administración...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ─── PANEL SAITECK (V 1.7): solo cuentas que administran SaiTeck ─── -->
+            <section id="saiteck" class="section hidden">
+                <div class="card">
+                    <h3>🏢 Panel SaiTeck</h3>
+                    <div class="detalle-tabs" id="stkPestanas">
+                        <button type="button" class="detalle-tab-btn active" data-stk-tab="clientes">Clientes</button>
+                        <button type="button" class="detalle-tab-btn" data-stk-tab="licencias">Licencias</button>
+                        <button type="button" class="detalle-tab-btn" data-stk-tab="productos">Claves de productos</button>
+                        <button type="button" class="detalle-tab-btn" data-stk-tab="solicitudes">Solicitudes</button>
+                        <button type="button" class="detalle-tab-btn" data-stk-tab="historial">Historial</button>
+                    </div>
+
+                    <div data-stk-panel="clientes">
+                        <div class="stats-grid" id="stkResumen"></div>
+                        <div class="search-bar">
+                            <input type="text" id="stkBuscar" placeholder="Buscar por negocio, contacto, teléfono o correo" aria-label="Buscar cliente">
+                            <select id="stkFiltro" aria-label="Filtrar clientes">
+                                <option value="">Todos</option>
+                                <option value="vencido">Pago vencido</option>
+                                <option value="porVencer">Por vencer</option>
+                                <option value="alCorriente">Al corriente</option>
+                                <option value="sinFecha">Sin fecha de pago</option>
+                                <option value="licencia">Licencia, sin mensualidad</option>
+                                <option value="archivado">Archivados</option>
+                            </select>
+                            <button type="button" class="btn btn-primary" data-stk="cliente-nuevo">Nuevo cliente</button>
+                        </div>
+                        <div id="stkClientes"></div>
+                    </div>
+
+                    <div data-stk-panel="licencias" class="hidden">
+                        <div class="config-section">
+                            <h4>Generar claves de licencia permanente</h4>
+                            <p class="section-desc">Cada clave activa la licencia en una sola cuenta. El cliente la escribe en Configuración → Cuenta.</p>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="stkLicenciaCantidad">Cantidad</label>
+                                    <input type="number" id="stkLicenciaCantidad" min="1" max="50" step="1" value="1">
+                                </div>
+                                <div class="form-group">
+                                    <label for="stkLicenciaNota">Nota</label>
+                                    <input type="text" id="stkLicenciaNota" maxlength="120" placeholder="Ej. a quién se la vendiste">
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-primary" data-stk="licencia-generar">Generar</button>
+                            <div id="stkLicenciasNuevas" class="hidden mt-lg">
+                                <label for="stkLicenciasTexto">Guárdalas ahora: por seguridad solo se muestran completas esta vez.</label>
+                                <textarea id="stkLicenciasTexto" rows="4" readonly class="textarea-lista"></textarea>
+                                <div class="btn-row">
+                                    <button type="button" class="btn btn-secondary btn-sm" data-stk="licencia-copiar">Copiar</button>
+                                    <button type="button" class="btn btn-secondary btn-sm" data-stk="licencia-descargar">Descargar</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="stkLicencias"></div>
+                    </div>
+
+                    <div data-stk-panel="productos" class="hidden">
+                    <div class="config-section">
+                        <h4>Nuevo paquete</h4>
+                        <p class="section-desc">Pega la lista desde Excel o sube un CSV. Columnas: <strong>Clave | Nombre producto | Precio de compra | Precio de venta | Stock | Granel</strong>. Solo nombre y precio de venta son obligatorios. Con encabezados puedes usar cualquier orden.</p>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="paqAdminNombre">Nombre del paquete *</label>
+                                <input type="text" id="paqAdminNombre" maxlength="80" placeholder="Ej. Abarrotes básicos 500">
+                            </div>
+                            <div class="form-group">
+                                <label for="paqAdminDescripcion">Descripción</label>
+                                <input type="text" id="paqAdminDescripcion" maxlength="300" placeholder="Opcional">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="paqAdminLista">Lista de productos</label>
+                            <textarea id="paqAdminLista" rows="8" spellcheck="false" class="textarea-lista"
+                                      placeholder="Clave&#9;Nombre producto&#9;Precio de compra&#9;Precio de venta&#9;Stock&#9;Granel"></textarea>
+                        </div>
+                        <div class="btn-row">
+                            <label class="btn btn-secondary btn-sm" for="paqAdminArchivo">📂 Subir CSV</label>
+                            <input type="file" id="paqAdminArchivo" accept=".csv,.txt,.tsv,text/csv,text/plain" class="hidden">
+                            <button type="button" class="btn btn-secondary btn-sm" id="btnPaqAdminPlantilla">📥 Plantilla CSV</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="btnPaqAdminValidar">Revisar lista</button>
+                            <button type="button" class="btn btn-primary btn-sm" id="btnPaqAdminCrear">Crear paquete</button>
+                        </div>
+                        <div id="paqAdminValidacion" class="field-hint"></div>
+                    </div>
+                    <div class="config-section">
+                        <h4>Paquetes</h4>
+                        <div id="paqAdminLista2" class="field-hint">Cargando…</div>
+                    </div>
+                    <div class="config-section hidden" id="paqAdminClavesNuevas">
+                        <h4>Claves generadas</h4>
+                        <p class="section-desc">Guárdalas ahora: por seguridad solo se muestran completas esta vez.</p>
+                        <textarea id="paqAdminClavesTexto" rows="6" readonly class="textarea-lista"></textarea>
+                        <div class="btn-row">
+                            <button type="button" class="btn btn-secondary btn-sm" id="btnPaqAdminCopiar">📋 Copiar</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="btnPaqAdminDescargarClaves">📥 Descargar .txt</button>
+                        </div>
+                    </div>
+                    <div class="config-section hidden" id="paqAdminClaves">
+                        <h4 id="paqAdminClavesTitulo">Claves</h4>
+                        <div id="paqAdminClavesLista"></div>
+                    </div>
+                    </div>
+
+                    <div data-stk-panel="solicitudes" class="hidden">
+                        <div class="search-bar">
+                            <select id="stkSolicitudesFiltro" aria-label="Filtrar solicitudes">
+                                <option value="pendientes">Por atender</option>
+                                <option value="cliente">Ya son clientes</option>
+                                <option value="descartada">Descartadas</option>
+                                <option value="todas">Todas</option>
+                            </select>
+                        </div>
+                        <div id="stkSolicitudes"></div>
+                    </div>
+
+                    <div data-stk-panel="historial" class="hidden">
+                        <p class="section-desc">Últimos 200 cambios de planes, cuentas, pagos y claves.</p>
+                        <div id="stkHistorial"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ─── CONFIGURACIÓN ─── -->
+            <section id="configuracion" class="section hidden">
+                <div class="card">
+                    <h3>⚙️ Configuración</h3>
+
+                    <!-- Cuenta -->
+                    <div class="config-section">
+                        <h4>Cuenta</h4>
+                        <div class="config-item">
+                            <div>
+                                <strong>Usuario actual</strong>
+                                <p id="configUserEmail" class="config-user-email"></p>
+                                <p id="configProfileName" class="config-profile-name"></p>
+                                <p id="configProfileRole" class="config-profile-role"></p>
+                                <div id="configPlanBadge" class="mt-sm"></div>
+                                <button type="button" id="btnActivarLicencia" class="btn btn-secondary btn-sm hidden">Activar licencia con clave</button>
+                            </div>
+                            <div class="config-item-actions">
+                                <button id="btnChangeProfile" class="btn btn-primary">Cambiar Perfil</button>
+                                <button id="btnConfigLogout" class="btn btn-danger">Cerrar Sesión</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Meta de ventas diaria -->
+                    <div class="config-section">
+                        <h4>🎯 Meta de Ventas Diaria</h4>
+                        <p class="section-desc">
+                            Define cuánto quieres vender cada día. La barra de progreso en el Dashboard
+                            se actualizará automáticamente con cada venta.
+                        </p>
+                        <div class="meta-ventas-config">
+                            <span class="currency">$</span>
+                            <input type="number" id="inputMetaVentas" min="0" step="50"
+                                   placeholder="Ej: 1500">
+                            <button id="btnGuardarMetaVentas" class="btn btn-primary">
+                                Guardar Meta
+                            </button>
+                        </div>
+                        <small class="field-hint">
+                            Ingresa 0 para desactivar la barra de meta.
+                        </small>
+                    </div>
+
+                    <!-- Vender sin existencias (K-02) -->
+                    <div class="config-section">
+                        <h4>📦 Vender sin existencias</h4>
+                        <p class="section-desc">
+                            Permite cobrar un producto aunque el sistema marque 0 en existencias, para que
+                            la fila en caja nunca se detenga por un inventario desactualizado. Lo vendido de
+                            más queda <strong>por conciliar</strong> en el Panel de Control hasta que corrijas el stock.
+                        </p>
+                        <label class="check-label" for="chkPermitirSinExistencias">
+                            <input type="checkbox" id="chkPermitirSinExistencias" checked>
+                            Permitir vender sin existencias
+                        </label>
+                        <small class="field-hint">Solo un administrador con conexión puede cambiar este ajuste (si no lo eres, la casilla aparece bloqueada).</small>
+                    </div>
+
+                    <!-- Exigir caja abierta para cobrar: opcional -->
+                    <div class="config-section">
+                        <h4>🔐 Exigir caja abierta para cobrar</h4>
+                        <p class="section-desc">
+                            Si lo activas, nadie puede cobrar (con ningún método de pago) sin tener su caja abierta,
+                            <strong>incluidos los administradores</strong>. Así ninguna venta queda fuera de un corte de caja.
+                            Productos, reportes y configuración se siguen usando con normalidad.
+                        </p>
+                        <label class="check-label" for="chkExigirCajaAbierta">
+                            <input type="checkbox" id="chkExigirCajaAbierta">
+                            Exigir caja abierta para cobrar
+                        </label>
+                        <small class="field-hint">Solo un administrador con conexión puede cambiar este ajuste (si no lo eres, la casilla aparece bloqueada).</small>
+                    </div>
+
+                    <!-- Fiado a clientes (N-01): opcional -->
+                    <div class="config-section">
+                        <h4>📒 Fiado a clientes</h4>
+                        <p class="section-desc">
+                            Activa esta opción si fías a tus clientes. Aparece el botón <strong>Fiado</strong> al cobrar
+                            y la sección de clientes en el Inicio. Si la desactivas, los saldos que ya existen se conservan.
+                        </p>
+                        <label class="check-label" for="chkActivarFiado">
+                            <input type="checkbox" id="chkActivarFiado">
+                            Activar el fiado a clientes
+                        </label>
+                        <small class="field-hint">Solo un administrador con conexión puede cambiar este ajuste (si no lo eres, la casilla aparece bloqueada).</small>
+                    </div>
+
+                    <!-- Mesas, cocina y categorías -->
+                    <div class="config-section" id="seccionRestaurante">
+                        <h4>🍽️ Mesas, cocina y menú</h4>
+                        <p class="section-desc">
+                            Agrega las mesas de tu local, decide si usas la pantalla de cocina y ordena las categorías del menú.
+                        </p>
+                        <div class="meta-ventas-config">
+                            <input type="number" id="inputCantidadMesas" min="1" max="100" step="1" placeholder="Ej: 6" aria-label="Cuántas mesas agregar">
+                            <button type="button" id="btnAgregarMesas" class="btn btn-primary">Agregar mesas</button>
+                        </div>
+                        <small class="field-hint">Toca una mesa para cambiarle el nombre (Barra, Terraza 1…).</small>
+                        <div id="listaMesasConfig" class="chips-config"></div>
+                        <label class="check-label" for="chkUsarCocina">
+                            <input type="checkbox" id="chkUsarCocina" checked>
+                            Usar la pantalla de cocina
+                        </label>
+                        <small class="field-hint">Si la apagas, los pedidos se toman igual pero se dan por entregados al enviarlos.</small>
+                        <h4 class="block-title">Categorías del menú</h4>
+                        <div class="meta-ventas-config">
+                            <input type="text" id="inputNuevaCategoria" placeholder="Ej: Desayunos" aria-label="Nueva categoría">
+                            <button type="button" id="btnAgregarCategoria" class="btn btn-primary">Agregar categoría</button>
+                        </div>
+                        <div id="listaCategoriasConfig" class="chips-config"></div>
+                        <small class="field-hint">Solo un administrador con conexión puede cambiar estos ajustes.</small>
+                    </div>
+
+                    <!-- Gestión de Usuarios (solo administradores) -->
+                    <div id="seccionGestionUsuarios" class="config-section hidden">
+                        <h4>Gestión de Usuarios y Perfiles</h4>
+                        <p class="desc-limite-usuarios section-desc">
+                            Como administrador, puedes crear usuarios con diferentes permisos.
+                        </p>
+                        <button id="btnCrearUsuario" class="btn btn-primary mb-md">
+                            ➕ Crear Nuevo Usuario
+                        </button>
+                        <div id="listaUsuarios"></div>
+                    </div>
+
+                    <!-- Apariencia -->
+                    <div class="config-section">
+                        <h4>Apariencia</h4>
+                        <div class="config-item config-switch-row">
+                            <div>
+                                <label for="toggleModoOscuro"><strong>🌙 Modo oscuro</strong></label>
+                                <p class="field-hint" id="modoOscuroAyuda">
+                                    Se aplica al instante y se sincroniza en todos tus dispositivos.
+                                </p>
+                            </div>
+                            <div class="switch">
+                                <input type="checkbox" id="toggleModoOscuro" role="switch" aria-describedby="modoOscuroAyuda">
+                                <span class="switch-track" aria-hidden="true"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Personalización de Colores -->
+                    <div class="config-section">
+                        <h4>Personalización de Colores</h4>
+                        <p class="section-desc">
+                            Personaliza los colores de la aplicación. Los cambios se sincronizarán en todos tus dispositivos.
+                        </p>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Color Principal</label>
+                                <div class="color-picker-group">
+                                    <input type="color" id="colorPrimario" value="#ea580c">
+                                    <span id="colorPrimarioText">#ea580c</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Color Secundario</label>
+                                <div class="color-picker-group">
+                                    <input type="color" id="colorSecundario" value="#fbbf24">
+                                    <span id="colorSecundarioText">#fbbf24</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Color Sidebar</label>
+                                <div class="color-picker-group">
+                                    <input type="color" id="colorSidebar" value="#33261d">
+                                    <span id="colorSidebarText">#33261d</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Color de Éxito</label>
+                                <div class="color-picker-group">
+                                    <input type="color" id="colorExito" value="#48bb78">
+                                    <span id="colorExitoText">#48bb78</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Color de Peligro</label>
+                                <div class="color-picker-group">
+                                    <input type="color" id="colorPeligro" value="#f56565">
+                                    <span id="colorPeligroText">#f56565</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Color de Advertencia</label>
+                                <div class="color-picker-group">
+                                    <input type="color" id="colorAdvertencia" value="#d69e2e">
+                                    <span id="colorAdvertenciaText">#d69e2e</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h4 class="block-title">Color de paneles</h4>
+                        <p class="section-desc">
+                            Se usa en tarjetas, paneles desplegables, ventanas emergentes y listas de selección.
+                            El color del texto se ajusta automáticamente. Pulsa "Aplicar Colores" para guardarlo.
+                        </p>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="colorPaneles">Paneles en modo claro</label>
+                                <div class="color-picker-group">
+                                    <input type="color" id="colorPaneles" value="#ffffff">
+                                    <span id="colorPanelesText">#ffffff</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="colorPanelesOscuro">Paneles en modo oscuro</label>
+                                <div class="color-picker-group">
+                                    <input type="color" id="colorPanelesOscuro" value="#2b211a">
+                                    <span id="colorPanelesOscuroText">#2b211a</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="btn-row form-actions">
+                            <button id="btnAplicarColores" class="btn btn-primary">Aplicar Colores</button>
+                            <button id="btnResetColores" class="btn btn-secondary">Restablecer Predeterminados</button>
+                        </div>
+                    </div>
+
+                    <p id="notaVersion" class="nota-version"></p>
+
+                </div>
+            </section>
+
+        </main>
+    </div><!-- /appContainer -->
+
+    <!-- ═══════════════════════════════════════════════════════
+         MODALES
+    ═══════════════════════════════════════════════════════ -->
+
+    <!-- ═══ Tomar pedido ═══ -->
+    <div id="modalPedido" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content modal-ancho">
+            <div class="modal-header">
+                <h3 id="pedidoTitulo"></h3>
+                <button class="modal-close" id="cerrarModalPedido" aria-label="Cerrar">×</button>
+            </div>
+            <div class="pedido-cuerpo">
+                <div class="pedido-menu" id="pedidoCatalogo"></div>
+                <div class="pedido-lista">
+                    <div id="pedidoDatos"></div>
+                    <div id="pedidoRenglones"></div>
+                    <div class="form-group" id="grupoNotaPedido">
+                        <label for="notaPedido">Observación para todo el pedido (opcional)</label>
+                        <input type="text" id="notaPedido" placeholder="Ej: servir todo junto">
+                    </div>
+                </div>
+            </div>
+            <div class="pedido-pie">
+                <strong>Total: $<span id="pedidoTotal">0.00</span></strong>
+                <button type="button" id="btnEnviarPedido" class="btn btn-primary">Enviar a cocina</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ Presentación, opciones y observaciones de un producto ═══ -->
+    <div id="modalElegir" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="elegirTitulo"></h3>
+                <button class="modal-close" id="cerrarModalElegir" aria-label="Cerrar">×</button>
+            </div>
+            <form id="formElegir"></form>
+        </div>
+    </div>
+
+    <!-- ═══ Cuenta abierta ═══ -->
+    <div id="modalCuenta" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="cuentaTitulo"></h3>
+                <button class="modal-close" id="cerrarModalCuenta" aria-label="Cerrar">×</button>
+            </div>
+            <div id="cuentaContenido"></div>
+        </div>
+    </div>
+
+    <!-- ═══ Dividir la cuenta ═══ -->
+    <div id="modalDividir" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="dividirTitulo">Dividir cuenta</h3>
+                <button class="modal-close" id="cerrarModalDividir" aria-label="Cerrar">×</button>
+            </div>
+            <div id="dividirContenido"></div>
+        </div>
+    </div>
+
+    <!-- ═══ Agotados ═══ -->
+    <div id="modalAgotados" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🚦 Agotados de hoy</h3>
+                <button class="modal-close" id="cerrarModalAgotados" aria-label="Cerrar">×</button>
+            </div>
+            <p class="section-desc">Toca un producto para marcarlo como agotado o volver a ofrecerlo. No se borra nada.</p>
+            <div class="form-group"><input type="text" id="buscarAgotados" placeholder="Buscar en el menú…" aria-label="Buscar en el menú"></div>
+            <div id="listaAgotados"></div>
+        </div>
+    </div>
+
+    <!-- Modal Editar Producto -->
+    <!-- ═══ Alta rápida de producto (UX-03 / UX-07) ═══ -->
+    <div id="modalAltaRapida" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>➕ Registrar producto</h3>
+                <button class="modal-close" id="cerrarModalAltaRapida">×</button>
+            </div>
+            <form id="formAltaRapida">
+                <p id="altaRapidaCodigo" class="section-desc"></p>
+                <div class="form-group">
+                    <label for="altaRapidaNombre">Nombre *</label>
+                    <input type="text" id="altaRapidaNombre" required placeholder="Nombre del producto">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="altaRapidaPrecio">Precio de venta *</label>
+                        <input type="number" step="0.01" min="0" id="altaRapidaPrecio" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="altaRapidaCosto">Costo (opcional)</label>
+                        <input type="number" step="0.01" min="0" id="altaRapidaCosto">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="altaRapidaStock">Stock (opcional)</label>
+                        <input type="number" step="0.001" min="0" id="altaRapidaStock" placeholder="0">
+                    </div>
+                    <div class="form-group">
+                        <label class="check-label check-granel" for="altaRapidaGranel">
+                            <input type="checkbox" id="altaRapidaGranel">
+                            ⚖️ A granel (precio por kg)
+                        </label>
+                    </div>
+                </div>
+                <div class="btn-row">
+                    <button type="button" class="btn btn-secondary" id="btnCancelarAltaRapida">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="btnGuardarAltaRapida">Registrar y seguir</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ═══ Llegó mercancía (UX-06) ═══ -->
+    <div id="modalLlegada" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h3>📦 Llegó mercancía</h3>
+                <button class="modal-close" id="cerrarModalLlegada">×</button>
+            </div>
+            <p class="field-hint">Escanea o busca cada producto, anota cuántos llegaron y, si quieres, su costo. Se suma al stock de una sola vez.</p>
+            <div class="form-group">
+                <label for="llegadaProveedor">Proveedor (opcional)</label>
+                <select id="llegadaProveedor"><option value="">Sin proveedor</option></select>
+            </div>
+            <div class="form-group">
+                <label for="llegadaBuscar">Producto</label>
+                <div class="buscador-venta">
+                    <div class="input-scan-group">
+                        <input type="text" id="llegadaBuscar" autocomplete="off" spellcheck="false"
+                               aria-controls="llegadaSugerencias" placeholder="Escanea o escribe · 12*código para varias piezas">
+                        <button type="button" class="btn-scan btn-scan-primary" id="btnEscanerLlegada" title="Escanear con la cámara">📷</button>
+                    </div>
+                    <ul id="llegadaSugerencias" class="sugerencias hidden" role="listbox"></ul>
+                </div>
+            </div>
+            <div id="llegadaAviso" aria-live="polite"></div>
+            <div class="table-wrap">
+                <table id="tablaLlegada">
+                    <thead><tr><th>Producto</th><th>Cantidad</th><th>Costo (opcional)</th><th></th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div id="llegadaResumen" class="info-panel is-primary hidden"></div>
+            <div class="btn-row">
+                <button type="button" class="btn btn-secondary" id="btnCancelarLlegada">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnRegistrarLlegada">✅ Registrar entrada</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ Códigos de barras y etiquetas (UX-07) ═══ -->
+    <!-- ─── PAQUETE DE PRODUCTOS CON CLAVE (V 1.1) ─── -->
+    <div id="modalPaquete" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content modal-xl">
+            <div class="modal-header">
+                <h3>🔑 Cargar paquete de productos</h3>
+                <button class="modal-close" id="cerrarModalPaquete">×</button>
+            </div>
+
+            <div id="paqueteCanje">
+                <div class="config-section">
+                    <h4>Escribe tu clave</h4>
+                    <p class="section-desc">La clave viene con tu paquete de productos (formato SAI-XXXX-XXXX-XXXX-XXXX). Es de un solo uso: queda ligada a tu cuenta y después puedes volver a abrir la lista aquí abajo.</p>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="paqueteClave">Clave del paquete</label>
+                            <input type="text" id="paqueteClave" autocomplete="off" spellcheck="false"
+                                   placeholder="SAI-XXXX-XXXX-XXXX-XXXX" maxlength="23" class="input-clave-paquete">
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="btnCanjearPaquete">Canjear clave</button>
+                </div>
+                <div class="config-section">
+                    <h4>Mis paquetes</h4>
+                    <div id="paquetesCanjeados" class="field-hint">Cargando…</div>
+                </div>
+            </div>
+
+            <div id="paqueteRevision" class="hidden">
+                <div class="paquete-encabezado">
+                    <div>
+                        <h4 id="paqueteNombre"></h4>
+                        <p id="paqueteResumen" class="section-desc"></p>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnVolverPaquetes">← Mis paquetes</button>
+                </div>
+                <p class="field-hint">Revisa y corrige lo que quieras antes de cargar: clave, nombre, precios y stock. Lo que ya tienes en tu inventario aparece marcado; elige si lo omites o le actualizas nombre y precios (tu stock no cambia).</p>
+                <div class="search-bar">
+                    <input type="text" id="paqueteBuscar" placeholder="Buscar en el paquete…">
+                    <select id="paqueteFiltro">
+                        <option value="">Todos</option>
+                        <option value="crear">Nuevos</option>
+                        <option value="existe">Ya los tengo</option>
+                        <option value="omitir">Sin cargar</option>
+                    </select>
+                </div>
+                <div class="btn-row mb-md">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnPaqueteTodos">Cargar todos los nuevos</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnPaqueteNinguno">No cargar ninguno</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnPaqueteActualizarTodos">Actualizar precios de los que ya tengo</button>
+                </div>
+                <div class="table-wrap paquete-tabla">
+                    <table id="tablaPaquete">
+                        <thead>
+                            <tr>
+                                <th>Cargar</th>
+                                <th>Clave</th>
+                                <th>Nombre producto</th>
+                                <th>Precio de compra</th>
+                                <th>Precio de venta</th>
+                                <th>Stock</th>
+                                <th>Granel</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <p id="paqueteMasFilas" class="field-hint hidden"></p>
+                <p id="paqueteProgreso" class="field-hint is-accent hidden"></p>
+                <div class="btn-row">
+                    <button type="button" class="btn btn-primary" id="btnImportarPaquete">Cargar al inventario</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── FORMULARIOS DEL PANEL SAITECK (V 1.7) ─── -->
+    <div id="modalStk" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h3 id="modalStkTitulo"></h3>
+                <button class="modal-close" id="cerrarModalStk" aria-label="Cerrar">×</button>
+            </div>
+            <div id="modalStkContenido"></div>
+        </div>
+    </div>
+
+    <div id="modalCodigos" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🏷️ Códigos y etiquetas</h3>
+                <button class="modal-close" id="cerrarModalCodigos">×</button>
+            </div>
+            <div class="config-section">
+                <h4>Crear códigos nuevos</h4>
+                <p class="section-desc">Códigos de barras propios de 13 dígitos (EAN-13), listos para imprimir y pegar en productos que no traen código. No se repiten. Empiezan con 3; los que el sistema asigna solo al registrar un producto sin clave empiezan con 2.</p>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="codigosCantidad">¿Cuántos?</label>
+                        <input type="number" id="codigosCantidad" min="1" max="500" step="1" value="24">
+                    </div>
+                </div>
+                <div class="btn-row">
+                    <button type="button" class="btn btn-primary" id="btnCrearCodigosDescargar">📥 Crear y descargar hoja</button>
+                    <button type="button" class="btn btn-secondary" id="btnCrearCodigosImprimir">🖨️ Crear e imprimir</button>
+                </div>
+            </div>
+            <div class="config-section">
+                <h4>Etiquetas de mis productos</h4>
+                <p class="section-desc">Hoja con el código de barras, número, nombre y precio de los productos que ya tienen un código de 13 dígitos.</p>
+                <div class="btn-row">
+                    <button type="button" class="btn btn-success" id="btnEtiquetasProductosDescargar">📥 Descargar hoja</button>
+                    <button type="button" class="btn btn-secondary" id="btnEtiquetasProductosImprimir">🖨️ Imprimir</button>
+                </div>
+            </div>
+            <p class="field-hint">La hoja se abre en el navegador: imprímela (Ctrl+P) o guárdala como PDF.</p>
+        </div>
+    </div>
+
+    <!-- ═══ Gasto rápido (N-05) ═══ -->
+    <div id="modalGasto" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>➖ Registrar gasto</h3>
+                <button type="button" class="modal-close" data-cerrar-modal>×</button>
+            </div>
+            <form id="formGasto">
+                <div class="form-group">
+                    <label for="gastoMonto">Monto</label>
+                    <input type="number" id="gastoMonto" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required>
+                </div>
+                <div class="form-group">
+                    <label for="gastoConcepto">Concepto</label>
+                    <div id="gastoChips" class="chips"></div>
+                    <input type="text" id="gastoConcepto" maxlength="60" placeholder="Ej: Luz, bolsas, transporte" required>
+                </div>
+                <label class="check-label">
+                    <input type="checkbox" id="gastoDeCaja" checked>
+                    <span>Lo pagué con dinero de la caja</span>
+                </label>
+                <p class="field-hint">Quítalo si lo pagaste de tu bolsa: se anota como gasto pero no descuadra el corte. La fecha es la de hoy.</p>
+                <div class="btn-row">
+                    <button type="button" class="btn btn-secondary" data-cerrar-modal>Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar gasto</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ═══ Corte de caja (N-02) ═══ -->
+    <div id="modalCaja" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🏧 Caja</h3>
+                <button type="button" class="modal-close" data-cerrar-modal>×</button>
+            </div>
+            <div id="cajaContenido"></div>
+        </div>
+    </div>
+
+    <!-- ═══ Clientes y fiado (N-01) ═══ -->
+    <div id="modalClientes" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>👥 Clientes</h3>
+                <button type="button" class="modal-close" data-cerrar-modal>×</button>
+            </div>
+            <div id="clientesContenido"></div>
+        </div>
+    </div>
+
+    <!-- ═══ Baja de inventario (N-03) ═══ -->
+    <div id="modalBaja" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>📉 Baja de inventario</h3>
+                <button type="button" class="modal-close" data-cerrar-modal>×</button>
+            </div>
+            <p id="bajaProducto" class="section-desc"></p>
+            <form id="formBaja">
+                <div class="form-group">
+                    <label for="bajaCantidad" id="bajaCantidadEtiqueta">Cantidad que se pierde</label>
+                    <input type="number" id="bajaCantidad" min="0" step="1" inputmode="decimal" required>
+                </div>
+                <div class="form-group">
+                    <label for="bajaMotivo">Motivo</label>
+                    <select id="bajaMotivo"></select>
+                </div>
+                <div class="form-group">
+                    <label for="bajaNota">Nota (obligatoria si el motivo es «Otro»)</label>
+                    <input type="text" id="bajaNota" maxlength="120" placeholder="Opcional">
+                </div>
+                <div id="bajaCosto" class="info-panel is-primary"></div>
+                <p class="field-hint">Baja el stock y queda registrado con quién y cuándo. Se cuenta como merma en el resumen del día.</p>
+                <div class="btn-row">
+                    <button type="button" class="btn btn-secondary" data-cerrar-modal>Cancelar</button>
+                    <button type="submit" class="btn btn-warning">Dar de baja</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ═══ Resumen del día (C-03) ═══ -->
+    <div id="modalCierre" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>📋 Resumen del día</h3>
+                <button type="button" class="modal-close" data-cerrar-modal>×</button>
+            </div>
+            <div class="form-group field-narrow">
+                <label for="cierreFecha">Día</label>
+                <input type="date" id="cierreFecha">
+            </div>
+            <div id="cierreTexto" class="cierre-texto" aria-live="polite"></div>
+            <div class="btn-row">
+                <button type="button" class="btn btn-secondary" id="btnCierreCopiar">📋 Copiar</button>
+                <button type="button" class="btn btn-primary" id="btnCierreCompartir">💬 Compartir (WhatsApp)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ Devolución de venta (K-03) ═══ -->
+    <div id="modalDevolucion" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>↩ Devolución</h3>
+                <button class="modal-close" id="cerrarModalDevolucion">×</button>
+            </div>
+            <p id="devolucionResumen" class="section-desc"></p>
+            <p class="field-hint">
+                Indica qué se devuelve. El ticket original no cambia: se crea un ticket de devolución
+                que repone el stock y se resta de los reportes y de la caja.
+            </p>
+            <div id="devolucionRenglones" class="devolucion-lista"></div>
+            <div class="form-group">
+                <label for="devolucionMotivo">Motivo (opcional)</label>
+                <input type="text" id="devolucionMotivo" maxlength="200" placeholder="Ej: producto en mal estado">
+            </div>
+            <div id="devolucionAvisoTarjeta" class="alert alert-warning hidden">
+                La venta fue con tarjeta: el reembolso al cliente se hace aparte, en tu terminal.
+            </div>
+            <div id="devolucionTotal" class="info-panel is-primary"></div>
+            <div class="btn-row">
+                <button type="button" class="btn btn-secondary" id="btnCancelarDevolucion">Cancelar</button>
+                <button type="button" class="btn btn-warning" id="btnConfirmarDevolucion">↩ Registrar devolución</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalEditarProducto" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Editar Producto</h3>
+                <button class="modal-close" id="cerrarModalEditarProducto">×</button>
+            </div>
+            <form id="formEditarProducto">
+                <input type="hidden" id="editProductoId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Clave</label>
+                        <input type="number" id="editClave" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nombre</label>
+                        <input type="text" id="editNombre" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="check-label check-granel" for="editEsGranel">
+                                    <input type="checkbox" id="editEsGranel">
+                                    ⚖️ Producto a Granel (venta por peso/kg)
+                                </label>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Precio de Compra</label>
+                        <input type="number" step="0.01" id="editPrecioCompra" required>
+                        <small class="field-hint">
+                            Se usa automáticamente en Catálogo de Proveedores y Pedidos.
+                        </small>
+                    </div>
+                    <div class="form-group" id="grupoEditPrecioVenta">
+                        <label id="labelEditPrecioVenta">Precio de Venta</label>
+                        <input type="number" step="0.01" id="editPrecioVenta" required>
+                    </div>
+                </div>
+                <div class="campos-menu" id="camposMenuEdicion"></div>
+                <div class="form-group" id="grupoEditStock">
+                    <label id="labelEditStock">Stock</label>
+                    <input type="number" step="0.001" id="editStock" required>
+                </div>
+                <div class="form-group" id="grupoEditStockMinimo">
+                    <label for="editStockMinimo">Mínimo (opcional)</label>
+                    <input type="number" step="0.001" min="0" id="editStockMinimo" placeholder="Vacío = se calcula solo">
+                </div>
+                <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Editar Proveedor -->
+    <div id="modalEditarProveedor" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Editar Proveedor</h3>
+                <button class="modal-close" id="cerrarModalEditarProveedor">×</button>
+            </div>
+            <form id="formEditarProveedor">
+                <input type="hidden" id="editProveedorId">
+                <input type="hidden" id="editTipoRepartoProveedor">
+                <div class="form-group">
+                    <label>Nombre</label>
+                    <input type="text" id="editNombreProveedor" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Teléfono</label>
+                        <input type="tel" id="editTelefonoProveedor">
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="editEmailProveedor">
+                    </div>
+                </div>
+                <div id="editGrupoFechaManual">
+                    <div class="form-group">
+                        <label>Próxima Visita</label>
+                        <input type="date" id="editFechaVisita">
+                    </div>
+                </div>
+                <div id="editGrupoDiasConstantes" class="hidden">
+                    <label>Días de Reparto</label>
+                    <div class="checkbox-grid">
+                        <label><input type="checkbox" name="editDiasReparto" value="0"> Domingo</label>
+                        <label><input type="checkbox" name="editDiasReparto" value="1"> Lunes</label>
+                        <label><input type="checkbox" name="editDiasReparto" value="2"> Martes</label>
+                        <label><input type="checkbox" name="editDiasReparto" value="3"> Miércoles</label>
+                        <label><input type="checkbox" name="editDiasReparto" value="4"> Jueves</label>
+                        <label><input type="checkbox" name="editDiasReparto" value="5"> Viernes</label>
+                        <label><input type="checkbox" name="editDiasReparto" value="6"> Sábado</label>
+                    </div>
+                    <div class="form-group">
+                        <label>Frecuencia de Reparto</label>
+                        <select id="editFrecuenciaReparto">
+                            <option value="1">Cada semana</option>
+                            <option value="2">Cada 2 semanas (quincenal)</option>
+                            <option value="3">Cada 3 semanas</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Programar Siguiente Visita -->
+    <div id="modalSiguienteVisita" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Programar Siguiente Visita</h3>
+                <button class="modal-close" id="cerrarModalSiguienteVisita">×</button>
+            </div>
+            <input type="hidden" id="siguienteVisitaId">
+            <p>¿Desea programar la siguiente visita de este proveedor?</p>
+            <div class="form-group">
+                <label>Fecha de la siguiente visita</label>
+                <input type="date" id="siguienteVisitaFecha">
+            </div>
+            <div class="btn-row form-actions">
+                <button id="btnConfirmarSiguienteVisita" class="btn btn-primary">Sí, Programar</button>
+                <button id="btnCancelarSiguienteVisita" class="btn btn-secondary">No</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         MODAL — DETALLE DE PROVEEDOR
+         Catálogo / Listas Frecuentes / Historial Visitas / Historial Compras
+    ═══════════════════════════════════════════════════════ -->
+    <div id="modalDetalleProveedor" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h3 id="detalleProveedorNombre">Proveedor</h3>
+                <button class="modal-close" id="cerrarModalDetalleProveedor">×</button>
+            </div>
+
+            <p class="text-soft text-sm">
+                📞 <span id="detalleProveedorTelefono">-</span> &nbsp;|&nbsp;
+                ✉️ <span id="detalleProveedorEmail">-</span>
+            </p>
+
+            <div class="btn-row panel-spaced">
+                <button id="btnCrearPedidoDesdeDetalle" class="btn btn-success">
+                    🛒 Crear Pedido desde Catálogo
+                </button>
+            </div>
+
+            <div class="detalle-tabs" id="detalleProveedorTabs">
+                <button type="button" class="detalle-tab-btn active" data-tab="catalogo">📋 Catálogo</button>
+                <button type="button" class="detalle-tab-btn" data-tab="frecuente">⭐ Listas Frecuentes</button>
+                <button type="button" class="detalle-tab-btn" data-tab="visitas">🚚 Historial de Visitas</button>
+                <button type="button" class="detalle-tab-btn" data-tab="compras">🧾 Historial de Compras</button>
+            </div>
+
+            <!-- Panel: Catálogo — SOLO selección de producto, el precio siempre es el de Productos -->
+            <div id="panelDetalle_catalogo">
+                <form id="formCatalogoProducto" class="catalogo-form">
+                    <div class="form-group">
+                        <label>Producto</label>
+                        <select id="catalogoProductoSelect" required>
+                            <option value="">-- Seleccione un producto --</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        ➕ Agregar al Catálogo
+                    </button>
+                </form>
+                <div id="tablaCatalogoProveedor"></div>
+            </div>
+
+            <!-- Panel: Listas Frecuentes (0 a muchas) -->
+            <div id="panelDetalle_frecuente" class="hidden"></div>
+
+            <!-- Panel: Historial de visitas -->
+            <div id="panelDetalle_visitas" class="hidden"></div>
+
+            <!-- Panel: Historial de compras -->
+            <div id="panelDetalle_compras" class="hidden"></div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         MODAL — NUEVO PEDIDO / EDITAR PEDIDO / LISTA FRECUENTE
+         (multipropósito, controlado por app.js vía _modoPedidoModal)
+    ═══════════════════════════════════════════════════════ -->
+    <div id="modalPedidoCatalogo" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🛒 Nuevo Pedido desde Catálogo</h3>
+                <button class="modal-close" id="cerrarModalPedidoCatalogo">×</button>
+            </div>
+
+            <div class="form-group">
+                <label>Proveedor</label>
+                <select id="pedidoCatalogoProveedor">
+                    <option value="">-- Selecciona un proveedor --</option>
+                </select>
+            </div>
+
+            <!-- Solo visible en modo "Lista Frecuente" (nueva o editar) -->
+            <div class="form-group hidden" id="pedidoCatalogoNombreListaGroup">
+                <label>Nombre de la Lista Frecuente</label>
+                <input type="text" id="pedidoCatalogoNombreLista"
+                       placeholder="Ej: Pedido semanal, Insumos de limpieza...">
+            </div>
+
+            <p class="section-desc">
+                Indica la cantidad de cada producto. Los productos con cantidad 0 no se incluirán.
+            </p>
+
+            <div id="pedidoCatalogoContenedor" class="pedido-catalogo-card">
+                Selecciona un proveedor para ver su catálogo.
+            </div>
+
+            <button id="btnCrearPedidoCatalogo" class="btn btn-success btn-block">
+                ✅ Crear Pedido
+            </button>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         MODAL — RECEPCIÓN DE PEDIDO (checklist)
+    ═══════════════════════════════════════════════════════ -->
+    <div id="modalRecepcionPedido" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>✅ Recibir Pedido — <span id="recepcionPedidoProveedor"></span></h3>
+                <button class="modal-close" id="cerrarModalRecepcionPedido">×</button>
+            </div>
+
+            <p class="section-desc">
+                Revisa qué productos llegaron. Puedes ajustar la cantidad recibida y el precio de compra real
+                de cada uno — ese precio ajustado solo aplica a este pedido (Compras, Salidas), nunca cambia
+                el precio de compra guardado en Productos.
+            </p>
+
+            <div id="recepcionPedidoContenedor"></div>
+
+            <button id="btnConfirmarRecepcionPedido" class="btn btn-success btn-block">
+                ✅ Confirmar Recepción
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Crear / Editar Usuario -->
+    <div id="modalUsuario" class="modal-overlay hidden" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="tituloModalUsuario">Crear Usuario</h3>
+                <button class="modal-close" id="cerrarModalUsuario">×</button>
+            </div>
+            <form id="formUsuario">
+                <input type="hidden" id="usuarioId">
+
+                <div class="form-group">
+                    <label>Nombre del Usuario *</label>
+                    <input type="text" id="nombreUsuario" required placeholder="Ej: Juan Pérez">
+                </div>
+
+                <div class="form-group">
+                    <label>Rol *</label>
+                    <select id="rolUsuario" required>
+                        <option value="empleado">Empleado</option>
+                        <option value="administrador">Administrador</option>
+                    </select>
+                    <small class="field-hint">
+                        Los administradores tienen acceso completo al sistema (acotado al plan contratado).
+                    </small>
+                </div>
+
+                <div class="nip-field-container">
+                    <h5>🔒 NIP de Acceso (4 dígitos)</h5>
+                    <div class="nip-display">
+                        <span id="displayNIP" class="nip-value hidden-nip">••••</span>
+                        <button type="button" class="nip-toggle" id="toggleNIP" title="Mostrar/Ocultar NIP">👁️</button>
+                    </div>
+                    <div class="nip-edit-controls" id="nipEditControls">
+                        <input type="text" id="inputNIP" maxlength="4" pattern="[0-9]{4}" placeholder="0000">
+                        <button type="button" class="btn btn-secondary" id="btnGenerarNIP">🎲 Generar</button>
+                    </div>
+                </div>
+
+                <div id="seccionPermisos" class="form-group mt-lg">
+                    <label>🔐 Permisos</label>
+                    <small class="field-hint mb-sm">
+                        Define qué acciones puede realizar este empleado.
+                        Los módulos bloqueados por tu plan aparecen deshabilitados.
+                    </small>
+                    <div class="btn-row mb-sm" id="puestosUsuario" role="group" aria-label="Puestos comunes">
+                        <button type="button" class="btn btn-secondary btn-sm" data-puesto="mesero">🍽️ Mesero</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-puesto="cocina">👨‍🍳 Cocina</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-puesto="cajero">💰 Cajero</button>
+                    </div>
+                    <div id="listadoPermisos" class="permissions-box">
+                    </div>
+                </div>
+
+                <div class="btn-row form-actions">
+                    <button type="submit" class="btn btn-primary">Guardar Usuario</button>
+                    <button type="button" class="btn btn-secondary" id="btnCancelarUsuario">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Verificación de NIP -->
+    <div id="modalNIP" class="nip-modal hidden" style="display:none;">
+        <div class="nip-modal-content">
+            <div class="nip-modal-header">
+                <h3>🔒 Ingresa tu NIP</h3>
+                <p id="nipUsuarioNombre"></p>
+            </div>
+            <div class="nip-input-container">
+                <input type="password" class="nip-digit" maxlength="1" id="nip1" readonly>
+                <input type="password" class="nip-digit" maxlength="1" id="nip2" readonly>
+                <input type="password" class="nip-digit" maxlength="1" id="nip3" readonly>
+                <input type="password" class="nip-digit" maxlength="1" id="nip4" readonly>
+            </div>
+            <div class="nip-keypad">
+                <button class="nip-key" data-digit="1">1</button>
+                <button class="nip-key" data-digit="2">2</button>
+                <button class="nip-key" data-digit="3">3</button>
+                <button class="nip-key" data-digit="4">4</button>
+                <button class="nip-key" data-digit="5">5</button>
+                <button class="nip-key" data-digit="6">6</button>
+                <button class="nip-key" data-digit="7">7</button>
+                <button class="nip-key" data-digit="8">8</button>
+                <button class="nip-key" data-digit="9">9</button>
+                <button class="nip-key delete" data-digit="clear">⌫</button>
+                <button class="nip-key" data-digit="0">0</button>
+                <button class="nip-key delete" data-digit="cancel">✕</button>
+            </div>
+            <div id="nipError" class="nip-error"></div>
+        </div>
+    </div>
+
+    <!-- Modal Escáner de Código de Barras -->
+    <div id="modalEscaner" class="escaner-overlay hidden" style="display:none;">
+        <div class="escaner-container">
+            <div class="escaner-header">
+                <span class="escaner-titulo">📷 Escanear Código</span>
+                <button class="escaner-close" id="btnCerrarEscaner">✕</button>
+            </div>
+            <div class="escaner-visor">
+                <video id="escanerVideo" autoplay playsinline muted></video>
+                <div class="escaner-guia">
+                    <div class="escaner-marco">
+                        <span class="esquina tl"></span>
+                        <span class="esquina tr"></span>
+                        <span class="esquina bl"></span>
+                        <span class="esquina br"></span>
+                        <div class="escaner-linea"></div>
+                    </div>
+                </div>
+            </div>
+            <p id="escanerStatus" class="escaner-status">Iniciando cámara...</p>
+            <div id="escanerControlesAvanzados" class="escaner-controles-avanzados" style="display:none;"></div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         SCRIPTS
+    ═══════════════════════════════════════════════════════ -->
+    <!-- V-10: librerías servidas desde el propio hosting (ya no desde un CDN sin
+         verificación de integridad). Son los mismos paquetes (ZXing 0.20.0 y
+         Firebase 10.14.1), ahora de mismo origen. -->
+    <script src="vendor/zxing-library-0.20.0.min.js"></script>
+    <script src="vendor/firebase-app-compat.js"></script>
+    <script src="vendor/firebase-auth-compat.js"></script>
+    <script src="vendor/firebase-firestore-compat.js"></script>
+    <script src="js/config-proyecto.js"></script>
+    <script src="js/firebase-config.js"></script>
+    <script type="module" src="js/app.js"></script>
+
+</body>
+</html>

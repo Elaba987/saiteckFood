@@ -1,0 +1,33 @@
+Log de Actualización - SAITECK FOOD
+********************************************************************************************************
+
+V a.1.0 - 25 de Diciembre de 2026
+
+Primera versión publicada en GitHub. Reúne las entregas V 1.0 y V 1.0.1 de abajo, que se numeraron antes de este cambio.
+
+********************************************************************************************************
+
+V 1.0.1 - 25 de Diciembre de 2026
+Corrección
+- En el Dashboard y los reportes, los importes grandes ya no se parten en dos renglones: la letra se ajusta
+  al ancho de la tarjeta.
+
+********************************************************************************************************
+
+V 1.0 - 25 de Diciembre de 2026
+Primera versión de SaiTeck Food, basada en SaiTeck POS V 1.7
+- Mesas y Pedidos: mesas con su estado y total, pedidos para llevar y a domicilio, menú con fotografías,
+  observaciones por platillo, cambio de mesa, unión de cuentas y aviso cuando la cocina termina.
+- Cocina: pantalla en tiempo real con tiempos, platillos por marcar, avisos de cambios y cancelaciones.
+- Menú: categorías, fotos, descripción, presentaciones con precio, opciones, agotado temporal,
+  ingredientes y recetas sencillas que descuentan existencias al cobrar.
+- Cobro de cuentas: completa, por productos, en partes iguales o con pagos parciales, sin doble cobro.
+  Se agrega transferencia como método de pago.
+- Permisos nuevos: Mesas, Cocina y Cancelar pedidos. Puestos rápidos Mesero, Cocina y Cajero.
+- Configuración: mesas, categorías y uso de la pantalla de cocina.
+- Identidad naranja y amarilla con el mismo sistema de temas.
+- Se retira la integración con Mercado Pago. Tarjeta y transferencia se registran, no se procesan.
+- Fotografías reducidas dentro de Firestore; no se usa ningún servicio nuevo.
+- Service worker saiteckfood-v1.
+
+********************************************************************************************************

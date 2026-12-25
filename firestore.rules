@@ -1,0 +1,516 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Cada cuenta solo accede a SU PROPIO árbol de datos: users/{uid}/...
+    // ── Paquetes de productos con clave de un solo uso (V 1.1) ──
+    // Los paquetes, las claves (guardadas como huella) y el freno de intentos
+    // solo los manejan las Cloud Functions (paquetesProductos).
+    match /paquetesProductos/{id} { allow read, write: if false; }
+    match /clavesCanje/{id}       { allow read, write: if false; }
+    match /canjeIntentos/{id}     { allow read, write: if false; }
+
+    // ── Panel SaiTeck (V 1.7) ──
+    // Clientes con sus contactos y pagos, claves de licencia y solicitudes de la
+    // página de ventas: solo las Cloud Functions (panelSaiTeck, solicitudLanding).
+    match /clientesSaiTeck/{documento=**}    { allow read, write: if false; }
+    match /clavesLicencia/{id}               { allow read, write: if false; }
+    match /solicitudesLanding/{id}           { allow read, write: if false; }
+    match /solicitudesLimite/{id}            { allow read, write: if false; }
+    match /bitacoraSaiTeck/{id}              { allow read, write: if false; }
+
+    match /users/{uid} {
+
+      function esDueno() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      // ── Documento raíz: plan contratado ──
+      // accesoTotal: false = Básico, true = Pro (qué incluye cada uno:
+      // public/js/modules/planes.js). licenciaCompleta: true = Licencia completa
+      // (pago único), equivale a Pro. usuariosExtra: usuarios comprados aparte,
+      // se suman a los del plan. La app solo puede crearlo como Básico.
+      // Cambiar el plan se hace desde el Panel SaiTeck, con una clave de
+      // licencia o en la consola de Firebase, que no pasan por estas reglas.
+      // maxUsuarios ya no se usa (el plan fija los usuarios adicionales: Básico 5, Pro 8, Licencia completa 10; lo
+      // aplica nipPerfil).
+      allow read: if esDueno();
+      allow create: if esDueno()
+        && request.resource.data.keys().hasOnly(['accesoTotal', 'maxUsuarios', 'creadoEn'])
+        && request.resource.data.accesoTotal == false;
+
+      // Plan Pro o Licencia completa: proveedores, pedidos y visitas. En Básico no se pueden crear
+      // (leer y corregir lo que ya existía, p. ej. tras bajar de plan, sí).
+      function planPro() {
+        let cuenta = get(/databases/$(database)/documents/users/$(uid)).data;
+        return cuenta.get('accesoTotal', false) == true || cuenta.get('licenciaCompleta', false) == true;
+      }
+
+      // ── Perfil activo (K-05) ──
+      // La Cloud Function nipPerfil, tras verificar el NIP, escribe en el token
+      // de la cuenta el rol y los permisos sensibles del perfil. Caducan a las
+      // 8 h. Reflejan al ÚLTIMO perfil verificado en cualquier dispositivo de
+      // la cuenta (los claims son por cuenta, no por dispositivo).
+      function perfilVigente() {
+        return esDueno() && request.auth.token.get('perfilHasta', 0) > request.time.toMillis();
+      }
+      function perfilAdmin() {
+        return perfilVigente() && request.auth.token.get('perfilRol', '') == 'administrador';
+      }
+      function perfilPuede(claim) {
+        return perfilVigente() && request.auth.token.get(claim, false) == true;
+      }
+
+      // ── Tamaño de los textos ──
+      // Las pantallas ya limitan lo que se escribe (public/js/modules/limites.js);
+      // estos topes son más holgados y frenan a quien se salte la pantalla. Un
+      // texto que no cambia no se revisa: los registros antiguos siguen sirviendo.
+      function textoCorto(campo, maximo) {
+        let nuevo = request.resource.data;
+        return !(campo in nuevo)
+          || (resource != null && nuevo[campo] == resource.data.get(campo, null))
+          || (nuevo[campo] is string && nuevo[campo].size() <= maximo);
+      }
+
+      // V-05: la marca de sincronización la pone el servidor. Si se escribe
+      // `updatedAt`, debe ser la hora del servidor (request.time); así nadie
+      // adelanta la marca de los demás equipos con una fecha futura. Un valor
+      // que no cambia (o su ausencia) se acepta.
+      function updatedAtServidor() {
+        let nuevo = request.resource.data;
+        return !('updatedAt' in nuevo)
+          || (resource != null && nuevo.updatedAt == resource.data.get('updatedAt', null))
+          || nuevo.updatedAt == request.time;
+      }
+
+      // V-04: 'YYYY-MM-DD' de hoy (hora del servidor), para rechazar días futuros.
+      function hoyISO() {
+        let t = request.time;
+        return string(t.year())
+          + '-' + (t.month() < 10 ? '0' : '') + string(t.month())
+          + '-' + (t.day()   < 10 ? '0' : '') + string(t.day());
+      }
+
+      // V-01: un importe de dinero sano (no negativo, no gigante, no texto).
+      function montoSano(campo) {
+        let v = request.resource.data.get(campo, 0);
+        return v is number && v >= 0 && v < 1000000000;
+      }
+
+      // ── Registros históricos: se agregan, nunca se alteran ni se borran ──
+      // Las devoluciones (K-03) son ventas nuevas de tipo 'devolucion': el
+      // ticket original no se toca.
+      match /ventas/{id} {
+        allow read: if esDueno();
+        allow create: if esDueno()
+          && (request.resource.data.get('tipo', 'venta') != 'devolucion' ? ventaValida() : devolucionValida());
+      }
+
+      // Auditoría A-08: una venta no puede restar dinero. Sin esto, una "venta"
+      // con total o pago negativo, o con más cambio del que corresponde, bajaba
+      // el efectivo que espera el corte de caja (y esquivaba la regla A-05).
+      // V-02: además de no restar dinero, una venta debe tener un método válido,
+      // importes finitos y acotados (un total 'Infinity' se aceptaba) y al menos
+      // un producto. El cuadre exacto total == suma(productos) no se puede
+      // comprobar en reglas (no se pueden sumar arreglos); lo valida la app.
+      function ventaValida() {
+        let d = request.resource.data;
+        return d.total is number && d.total >= 0 && d.total < 1000000000
+          && d.get('pago', 0) is number && d.get('pago', 0) >= 0 && d.get('pago', 0) < 1000000000
+          && d.get('cambio', 0) is number && d.get('cambio', 0) >= 0 && d.get('cambio', 0) < 1000000000
+          && d.get('metodoPago', 'efectivo') in ['efectivo', 'tarjeta', 'transferencia', 'fiado', 'mixto']
+          && (d.get('metodoPago', '') != 'mixto' || (d.pagos is list && d.pagos.size() > 0 && d.pagos.size() <= 50))
+          && ventaDeCuentaValida()
+          && d.get('items', []) is list && d.get('items', []).size() > 0 && d.get('items', []).size() <= 1000
+          && updatedAtServidor()
+          && (d.get('metodoPago', '') == 'efectivo'
+                ? d.get('cambio', 0) <= d.get('pago', 0) - d.total + 0.01
+                : d.get('cambio', 0) == 0);
+      }
+
+      // Una venta que dice venir de una cuenta debe cerrarla (o cobrar su parte) en
+      // la MISMA escritura: así una cuenta no se cobra dos veces, ni aunque dos
+      // cajas la cobren a la vez o sin conexión.
+      function ventaDeCuentaValida() {
+        let d = request.resource.data;
+        return !('cuenta' in d)
+          || getAfter(/databases/$(database)/documents/users/$(uid)/cuentas/$(d.cuenta.id)).data.ultimaVenta == request.resource.id;
+      }
+
+      // Auditoría A-05: una devolución debe ligarse a una venta real, sumar su
+      // importe al registro de control (devolucionesVenta/{ventaOriginalId}) en
+      // la MISMA escritura, y el total devuelto no puede pasar de lo vendido.
+      // Sin esto, cualquier perfil podía registrar una "devolución en
+      // efectivo" inventada y bajar lo que el corte de caja espera encontrar.
+      function devolucionValida() {
+        let d = request.resource.data;
+        let original = /databases/$(database)/documents/users/$(uid)/ventas/$(d.ventaOriginalId);
+        let control  = /databases/$(database)/documents/users/$(uid)/devolucionesVenta/$(d.ventaOriginalId);
+        let antes = exists(control) ? get(control).data.get('totalDevuelto', 0) : 0;
+        return d.ventaOriginalId is string
+          && d.total is number && d.total < 0 && d.total > -1000000000
+          && exists(original)
+          && get(original).data.get('tipo', 'venta') != 'devolucion'
+          // V-03: la devolución usa el mismo método de pago que la venta original
+          && d.get('metodoPago', '') == get(original).data.get('metodoPago', '')
+          && existsAfter(control)
+          && getAfter(control).data.totalDevuelto is number
+          && getAfter(control).data.totalDevuelto <= get(original).data.total + 0.01
+          && getAfter(control).data.totalDevuelto + 0.01 >= antes - d.total;
+      }
+
+      // Control de lo devuelto de cada venta: lo escribe la transacción de la
+      // devolución. Nunca baja ni se borra (si no, se podría devolver dos veces).
+      match /devolucionesVenta/{ventaId} {
+        allow read: if esDueno();
+        allow create: if esDueno() && request.resource.data.ventaOriginalId == ventaId;
+        allow update: if esDueno()
+          && request.resource.data.ventaOriginalId == ventaId
+          && request.resource.data.get('totalDevuelto', 0) >= resource.data.get('totalDevuelto', 0);
+        allow delete: if false;
+      }
+
+      // ── Turnos de caja (A-03) ──
+      // Un turno nace abierto y se cierra una sola vez. El corte cerrado (lo
+      // esperado, lo contado y la diferencia) ya no se modifica ni se borra.
+      match /turnosCaja/{id} {
+        allow read: if esDueno();
+        allow create: if esDueno() && request.resource.data.estado == 'abierto';
+        allow update: if esDueno() && resource.data.get('estado', '') == 'abierto';
+        allow delete: if false;
+      }
+
+      // ── Contadores (A-04): ticket consecutivo y series de códigos internos ──
+      // Solo avanzan. Regresarlos repetiría números de ticket o códigos.
+      // V-06: el contador debe ser numérico (un texto bloqueaba la caja) y solo
+      // puede subir, y de forma acotada (no saltar a un número gigantesco que ya
+      // no se puede bajar y que repite folios).
+      match /contadores/{id} {
+        allow read: if esDueno();
+        allow create: if esDueno()
+          && request.resource.data.get('ultimoTicket', 0) is number
+          && request.resource.data.get('ultimoTicket', 0) >= 0
+          && request.resource.data.get('siguiente', 0) is number
+          && request.resource.data.get('siguiente', 0) >= 0;
+        allow update: if esDueno()
+          && request.resource.data.get('ultimoTicket', 0) is number
+          && request.resource.data.get('ultimoTicket', 0) >= resource.data.get('ultimoTicket', 0)
+          && request.resource.data.get('ultimoTicket', 0) <= resource.data.get('ultimoTicket', 0) + 100000
+          && request.resource.data.get('siguiente', 0) is number
+          && request.resource.data.get('siguiente', 0) >= resource.data.get('siguiente', 0)
+          && request.resource.data.get('siguiente', 0) <= resource.data.get('siguiente', 0) + 100000;
+        allow delete: if false;
+      }
+
+      // ── Clientes (A-06): eliminar pide el mismo permiso que anular un abono ──
+      match /clientes/{id} {
+        allow read: if esDueno();
+        allow create, update: if esDueno() && textoCorto('nombre', 120) && textoCorto('telefono', 40) && updatedAtServidor();
+        allow delete: if perfilPuede('pEliminar');
+      }
+      match /auditoria/{id} {
+        allow read, create: if esDueno();
+      }
+
+      // ── Marcas de borrado (sincronización incremental) ──
+      // Al borrar un producto, cliente, proveedor o pedido se deja aquí su
+      // marca con la hora del servidor, para que los otros dispositivos lo
+      // quiten de su caché. Las marcas no se borran.
+      // B-01: solo se marca lo que de verdad ya no existe al terminar la misma
+      // escritura, y con el permiso que exige borrarlo. Antes una marca falsa
+      // ocultaba productos o clientes vivos en los demás equipos.
+      function puedeMarcarBorrado(coleccion) {
+        return coleccion in ['productos', 'clientes'] ? perfilPuede('pEliminar')
+          : coleccion == 'proveedores' ? perfilPuede('pProveedores')
+          : esDueno();
+      }
+      match /eliminados/{id} {
+        allow read: if esDueno();
+        allow create, update: if esDueno()
+          && request.resource.data.keys().hasOnly(['coleccion', 'docId', 'updatedAt'])
+          && request.resource.data.coleccion in ['productos', 'clientes', 'proveedores', 'pedidos']
+          && request.resource.data.docId is string
+          && id == request.resource.data.coleccion + '__' + request.resource.data.docId
+          && request.resource.data.updatedAt == request.time
+          && puedeMarcarBorrado(request.resource.data.coleccion)
+          && !existsAfter(/databases/$(database)/documents/users/$(uid)/$(request.resource.data.coleccion)/$(request.resource.data.docId));
+      }
+
+      // ── Configuración ──
+      // B-02: los ajustes de venta (exigir caja, fiado, vender sin existencias)
+      // son controles del dueño: solo los cambia un administrador con su NIP
+      // vigente. Colores y meta diaria siguen como estaban.
+      match /configuracion/{documento} {
+        allow read: if esDueno();
+        allow create, update: if esDueno() && (!(documento in ['ventas', 'restaurante']) || perfilAdmin());
+        allow delete: if esDueno() && !(documento in ['ventas', 'restaurante']);
+      }
+      match /visitasProveedor/{id} {
+        allow read: if esDueno();
+        allow create: if esDueno() && planPro();
+      }
+
+      // ── Totales diarios (T-01) ──
+      // Resumen de cada día de ventas ya antiguo, para reportes de meses y años
+      // pasados sin descargar todos los tickets. Lo crea la app una sola vez por
+      // día (cualquier perfil); corregirlo después es cosa del administrador.
+      // V-04: el id/día no puede ser futuro. Antes, crear totalesDiarios/2099-01-01
+      // hacía creer a la compactación que ya había llegado hasta ahí y los
+      // reportes de meses pasados dejaban de actualizarse.
+      match /totalesDiarios/{id} {
+        allow read: if esDueno();
+        allow create: if esDueno() && request.resource.data.dia == id
+          && id is string && id <= hoyISO();
+        allow update: if perfilAdmin() && request.resource.data.dia == id
+          && id is string && id <= hoyISO();
+      }
+
+      // ── Gastos, abonos de clientes y retiros de caja ──
+      // Solo se agregan. Un error se corrige ANULANDO (marcar el registro):
+      // el único cambio permitido son los campos de anulación, y exige el
+      // permiso sensible de eliminar (claim pEliminar, emitido tras el NIP).
+      match /{coleccion}/{id} {
+        allow read: if esDueno() && coleccion in ['gastos', 'abonosCliente', 'retirosCaja', 'bajasInventario'];
+        // V-01: el importe (o la cantidad) no puede ser negativo, enorme ni texto.
+        allow create: if esDueno()
+          && coleccion in ['gastos', 'abonosCliente', 'retirosCaja', 'bajasInventario']
+          && (coleccion == 'bajasInventario' ? montoSano('cantidad') : montoSano('monto'));
+        allow update: if esDueno()
+          && coleccion in ['gastos', 'abonosCliente', 'retirosCaja']
+          && perfilPuede('pEliminar')
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['anulado', 'anuladoPor', 'anuladoEn', 'updatedAt'])
+          && request.resource.data.anulado == true
+          && resource.data.get('anulado', false) == false;
+      }
+
+      // ── Pedidos: uno recibido ya es historial de compras ──
+      match /pedidos/{id} {
+        allow read: if esDueno();
+        allow create: if esDueno() && planPro() && updatedAtServidor();
+        allow update: if esDueno() && resource.data.get('completado', false) != true && updatedAtServidor();
+        allow delete: if esDueno() && resource.data.get('completado', false) != true;
+      }
+
+      // ── Productos ──
+      // Vender (descontar stock) lo puede hacer cualquier perfil; cambiar
+      // precios y borrar exigen que el perfil verificado tenga ese permiso.
+      match /productos/{id} {
+        allow read: if esDueno();
+        allow create: if esDueno() && textoCorto('nombre', 120) && updatedAtServidor();
+        // V-01: cambiar un PRECIO exige el permiso de editar del perfil verificado.
+        // El stock se deja libre a propósito (cada venta lo descuenta sin ese
+        // permiso) y renombrar un producto sigue permitido a cualquier perfil
+        // (A-09). V-05: la marca de tiempo la pone el servidor.
+        allow update: if esDueno() && textoCorto('nombre', 120) && updatedAtServidor() && (
+          !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['precioCompra', 'precioVenta', 'precioKilo', 'variantes'])
+          || perfilPuede('pEditar')
+        );
+        allow delete: if perfilPuede('pEliminar');
+      }
+
+      // ── Proveedores: borrar exige el permiso del perfil verificado ──
+      match /proveedores/{id} {
+        allow read: if esDueno();
+        allow update: if esDueno() && proveedorCorto() && updatedAtServidor();
+        allow create: if esDueno() && planPro() && proveedorCorto() && updatedAtServidor();
+        allow delete: if perfilPuede('pProveedores');
+      }
+
+      function proveedorCorto() {
+        return textoCorto('nombre', 120) && textoCorto('telefono', 40) && textoCorto('email', 254);
+      }
+
+      // ── Perfiles ──
+      // Solo un administrador verificado los gestiona; el NIP NO se guarda
+      // aquí (vive como hash en 'seguridad', que escribe solo el servidor).
+      // El administrador principal puede crearse una única vez, con la cuenta.
+      match /perfiles/{perfilId} {
+        allow read: if esDueno();
+        allow create: if esDueno()
+          && !('nip' in request.resource.data)
+          && (perfilAdmin()
+              || (perfilId == 'principal'
+                  && !exists(/databases/$(database)/documents/users/$(uid)/perfiles/principal)));
+        allow update: if perfilAdmin()
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['nip', 'esPrincipal']);
+        allow delete: if perfilAdmin() && perfilId != 'principal';
+      }
+
+      // ── Paquetes canjeados (V 1.1) ──
+      // Los crea el servidor al canjear la clave. La app solo marca si ya se
+      // cargó al inventario; la lista comprada no se altera ni se borra.
+      // B-04: solo un administrador con NIP vigente, y nunca regresa a pendiente.
+      match /paquetesCanjeados/{id} {
+        allow read: if esDueno();
+        allow update: if perfilAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'importadoEn', 'resumen'])
+          && request.resource.data.estado == 'importado';
+        allow create, delete: if false;
+      }
+
+      // ── Hashes de NIP: ningún cliente los lee ni los escribe ──
+      match /seguridad/{perfilId} {
+        allow read, write: if false;
+      }
+
+      // ── Cuentas (mesa, para llevar, domicilio) ──
+      // Una cuenta cerrada no se toca más. Se cierra de tres formas, y cada una
+      // debe demostrarlo en la misma escritura:
+      //   cobrada    con una venta nueva ligada a ella (o sin saldo, con permiso)
+      //   unida      con la cuenta que recibe sus pedidos
+      //   cancelada  sin nada cobrado y con permiso, salvo que todos sus envíos ya
+      //              estuvieran cancelados (vigentes == 0)
+      function cuentaRuta(id)  { return /databases/$(database)/documents/users/$(uid)/cuentas/$(id); }
+      function comandaRuta(id) { return /databases/$(database)/documents/users/$(uid)/comandas/$(id); }
+      function ventaRuta(id)   { return /databases/$(database)/documents/users/$(uid)/ventas/$(id); }
+
+      match /cuentas/{id} {
+        allow read: if esDueno();
+        allow create: if esDueno() && cuentaNueva();
+        allow update: if esDueno() && resource.data.abierta == true && cuentaActualizada(id);
+        allow delete: if false;
+      }
+
+      function cuentaTextos(d) {
+        return d.cliente.size() <= 120 && d.telefono.size() <= 40 && d.direccion.size() <= 320
+          && d.mesaNombre.size() <= 60 && d.updatedAt == request.time;
+      }
+
+      function cuentaNueva() {
+        let d = request.resource.data;
+        return cuentaTextos(d) && d.abierta == true && d.estado == 'abierta'
+          && d.envios == 1 && d.vigentes == 1 && d.movimientos == 1
+          && d.pagos.size() == 0 && d.cobrado.size() == 0 && d.ventas.size() == 0;
+      }
+
+      function cuentaActualizada(id) {
+        let d = request.resource.data;
+        let antes = resource.data;
+        let cambios = d.diff(antes).affectedKeys();
+        return cuentaTextos(d) && d.movimientos >= antes.movimientos
+          && !cambios.hasAny(['createdAt', 'abiertaEn', 'folio'])
+          && (cambios.hasAny(['ultimaVenta']) ? cobroDeCuenta(id, d, antes, cambios)
+            : cambios.hasAny(['unidaDe']) ? unionDeCuenta(id, d, antes, cambios)
+            : !cambios.hasAny(['cobrado', 'ventas'])
+              && (!cambios.hasAny(['pagos']) || pagosDeCuenta(d, antes))
+              && (!cambios.hasAny(['envios', 'vigentes']) || vigentesDeCuenta(id, d, antes))
+              && (d.abierta == true ? d.estado in ['abierta', 'porCobrar'] : cierreDeCuenta(id, d)));
+      }
+
+      // Cobro total o de una parte: la venta es nueva y la cuenta es la que se vio en caja
+      function cobroDeCuenta(id, d, antes, cambios) {
+        let venta = getAfter(ventaRuta(d.ultimaVenta)).data;
+        return !cambios.hasAny(['pagos', 'envios', 'vigentes', 'unidaDe', 'mesaId', 'modalidad'])
+          && d.movimientos == antes.movimientos + 1
+          && d.ventas.size() == antes.ventas.size() + 1
+          && !exists(ventaRuta(d.ultimaVenta)) && venta.cuenta.id == id
+          && (d.abierta == true || d.estado == 'cobrada')
+          && (antes.pagos.size() == 0
+              || (d.abierta == false && venta.metodoPago == 'mixto' && venta.pagos == antes.pagos));
+      }
+
+      // La cuenta que recibe los pedidos de otra
+      function unionDeCuenta(id, d, antes, cambios) {
+        let origen = get(cuentaRuta(d.unidaDe)).data;
+        return d.abierta == true && !cambios.hasAny(['mesaId', 'modalidad'])
+          && origen.abierta == true && getAfter(cuentaRuta(d.unidaDe)).data.unidaA == id
+          && d.envios == antes.envios + origen.envios && d.vigentes == antes.vigentes + origen.vigentes
+          && d.pagos.size() == antes.pagos.size() + origen.pagos.size();
+      }
+
+      // Un pago parcial se agrega de uno en uno; quitarlo exige permiso
+      function pagosDeCuenta(d, antes) {
+        let n = d.pagos.size();
+        return (n == antes.pagos.size() + 1 && n <= 50 && d.pagos.hasAll(antes.pagos)
+                && d.pagos[n - 1].monto is number && d.pagos[n - 1].monto > 0)
+          || (n == 0 && d.estado == 'unida')
+          || (n == antes.pagos.size() - 1 && perfilPuede('pCancelar'));
+      }
+
+      // Llega un envío más, o se canceló uno completo
+      function vigentesDeCuenta(id, d, antes) {
+        return (d.envios == antes.envios + 1 && d.vigentes == antes.vigentes + 1)
+          || (d.envios == antes.envios && d.vigentes == antes.vigentes - 1
+              && get(comandaRuta(d.ultimaCancelada)).data.estado != 'cancelada'
+              && getAfter(comandaRuta(d.ultimaCancelada)).data.estado == 'cancelada'
+              && getAfter(comandaRuta(d.ultimaCancelada)).data.cuentaId == id);
+      }
+
+      function cierreDeCuenta(id, d) {
+        return d.pagos.size() == 0 && (
+          d.estado == 'unida' ? getAfter(cuentaRuta(d.unidaA)).data.unidaDe == id
+                                && getAfter(cuentaRuta(d.unidaA)).data.abierta == true
+          : d.estado == 'cancelada' ? d.cobrado.size() == 0 && (d.vigentes == 0 || perfilPuede('pCancelar'))
+          : d.estado == 'cobrada' && d.cobrado.size() > 0 && perfilPuede('pCancelar'));
+      }
+
+      // ── Pedidos a cocina ──
+      // Se modifican libremente mientras la cocina no empieza; después, cambiar
+      // productos o cancelar exige el permiso pedidos_cancelar. Nunca regresan a
+      // pendiente, y lo cobrado solo puede cambiar de estado de entrega.
+      match /comandas/{id} {
+        allow read: if esDueno();
+        allow create: if esDueno() && comandaNueva();
+        allow update: if esDueno() && resource.data.activa == true && comandaActualizada();
+        allow delete: if false;
+      }
+
+      function comandaNueva() {
+        let d = request.resource.data;
+        return d.updatedAt == request.time && d.observaciones.size() <= 400
+          && d.estado in ['pendiente', 'entregado'] && d.activa == true && d.cobrada == false
+          && d.renglones is list && d.renglones.size() > 0 && d.renglones.size() <= 100
+          && getAfter(cuentaRuta(d.cuentaId)).data.abierta == true;
+      }
+
+      function comandaActualizada() {
+        let d = request.resource.data;
+        let antes = resource.data;
+        let cambios = d.diff(antes).affectedKeys();
+        return d.updatedAt == request.time
+          && !cambios.hasAny(['createdAt', 'enviadaEn', 'folio', 'mesero', 'sinCocina'])
+          && d.estado in ['pendiente', 'preparando', 'listo', 'entregado', 'cancelada']
+          && (d.estado == antes.estado || (d.estado != 'pendiente' && antes.estado != 'cancelada'))
+          && (!(cambios.hasAny(['renglones']) || (d.estado == 'cancelada' && antes.estado != 'cancelada'))
+              || (antes.cobrada == false && d.renglones.size() <= 100
+                  && (antes.estado == 'pendiente' || antes.sinCocina == true || perfilPuede('pCancelar'))))
+          && (!cambios.hasAny(['cobrada']) || (d.cobrada == true && getAfter(cuentaRuta(d.cuentaId)).data.estado == 'cobrada'))
+          && (!cambios.hasAny(['cuentaId']) || getAfter(cuentaRuta(d.cuentaId)).data.unidaDe == antes.cuentaId)
+          && (d.activa == true || d.estado == 'cancelada' || (d.cobrada == true && d.estado == 'entregado'));
+      }
+
+      // Qué cuenta ocupa cada mesa (la cuenta es la que manda; esto evita abrir dos)
+      match /mesasEstado/{id} {
+        allow read: if esDueno();
+        allow create, update: if esDueno() && request.resource.data.keys().hasOnly(['cuentaId', 'updatedAt'])
+          && request.resource.data.cuentaId is string && updatedAtServidor();
+      }
+
+      // ── Fotografías del catálogo: solo imágenes incrustadas y reducidas ──
+      match /fotos/{id} {
+        allow read, delete: if esDueno();
+        allow create, update: if esDueno()
+          && request.resource.data.keys().hasOnly(['datos', 'v', 'updatedAt'])
+          && request.resource.data.datos is string && request.resource.data.datos.size() <= 200000
+          && request.resource.data.datos.matches('data:image/(webp|jpeg|png);base64,.*')
+          && updatedAtServidor();
+      }
+
+      // ── Resto de colecciones (clavesProducto, entradasMercancia…) ──
+      // Las reglas se SUMAN (basta que una permita), por eso este comodín
+      // excluye expresamente las colecciones que tienen reglas propias.
+      match /{coleccion}/{documento=**} {
+        allow read, write: if esDueno()
+          && !(coleccion in ['ventas', 'auditoria', 'visitasProveedor', 'pedidos',
+                             'productos', 'proveedores', 'perfiles', 'seguridad',
+                             'gastos', 'abonosCliente', 'retirosCaja', 'bajasInventario',
+                             'totalesDiarios', 'cuentas', 'comandas', 'mesasEstado', 'fotos',
+                             'devolucionesVenta', 'turnosCaja', 'contadores', 'clientes',
+                             'paquetesCanjeados', 'eliminados', 'configuracion']);
+      }
+    }
+  }
+}

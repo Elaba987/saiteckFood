@@ -1,0 +1,16 @@
+{
+  "name": "SaiTeck Food",
+  "short_name": "SaiTeck Food",
+  "description": "Pedidos, mesas, cocina, caja e inventario para tu negocio de comida. Funciona sin conexión.",
+  "lang": "es-MX",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ea580c",
+  "theme_color": "#ea580c",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
